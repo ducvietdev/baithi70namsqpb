@@ -21,12 +21,20 @@ URL_TRANG   = "https://baithi70namsqpb.vercel.app"   # địa chỉ trang trên 
 TIEU_DE_NHO = "Bài dự thi tìm hiểu"
 TIEU_DE     = "70 năm Ngày truyền thống Trường Sĩ quan Pháo binh"
 MOC_THOI_GIAN = "18/02/1957 – 18/02/2027"
-NHOM_TAC_GIA = [                # mỗi người một dòng; để [] nếu không hiện
-    "Trung úy Nguyễn Việt Đức",
-    "Trung tá, CN Phùng Thị Gấm",
-    "Đại úy, CN Nguyễn Minh Hải",
-]
+KHAU_HIEU   = "“Tiếp nối truyền thống, vững bước tương lai – 70 năm một chặng đường vẻ vang”"  # để "" nếu không hiện
 CHI_DAO_NOI_DUNG = "Đảng ủy Phòng TM-HC"   # để "" nếu không hiện
+NHOM_TAC_GIA = [   # mỗi người một khối { ... }; thêm/bớt người thì thêm/bớt khối; để [] nếu không hiện
+    {"Họ và tên": "Vũ Hồng Phong",   "Cấp bậc": "Thượng tá",
+     "Chức vụ": "Trợ lý Chính trị - Kiêm pháp chế", "Đơn vị": "Phòng Tham mưu - Hành chính"},
+    {"Họ và tên": "Nguyễn Việt Đức", "Cấp bậc": "Trung úy",
+     "Chức vụ": "Trợ lý Ban Công nghệ Thông tin",    "Đơn vị": "Ban CNTT, Phòng TM-HC"},
+    {"Họ và tên": "Phùng Thị Gấm",   "Cấp bậc": "Trung tá QNCN",
+     "Chức vụ": "Nhân viên Văn thư - Lưu trữ",        "Đơn vị": "Ban Hành chính, Phòng TM-HC"},
+    {"Họ và tên": "Nguyễn Minh Hải", "Cấp bậc": "Đại úy QNCN",
+     "Chức vụ": "Nhân viên Cơ yếu",                   "Đơn vị": "Ban Hành chính, Phòng TM-HC"},
+]
+NOI_NGAY    = "Hà Nội, tháng 12 năm 2026"   # dòng cuối khung tác giả; để "" nếu không hiện
+HINH_NEN_TAC_GIA = "hinh-nen-tac-gia.jpg"   # hình mờ phía sau khung tác giả (đặt cạnh file này); "" để bỏ
 CHAN_TRANG  = "Bài dự thi tìm hiểu 70 năm Ngày truyền thống Trường Sĩ quan Pháo binh"
 CHU_CANH_ANH_TOI_THIEU = 150   # đoạn có ảnh và từ ngần này ký tự chữ trở lên -> chữ chạy bên cạnh ảnh
 CHO_TAI_WORD = True       # hiện nút tải file Word (.docx) trên trang; False để ẩn
@@ -252,14 +260,29 @@ def build(src, outdir):
                   for n, t in questions)
     credit = ""
     if NHOM_TAC_GIA or CHI_DAO_NOI_DUNG:
-        credit = '<section class="credit" id="tac-gia">'
+        e = html.escape
+        wm = ""
+        wp = os.path.join(HERE, HINH_NEN_TAC_GIA) if HINH_NEN_TAC_GIA else ""
+        if wp and os.path.exists(wp):
+            im = Image.open(wp).convert("RGB"); im.thumbnail((700, 700))
+            im.save(os.path.join(outdir, "img", "hinh-nen-tac-gia.jpg"), quality=80, optimize=True)
+            wm = '<div class="wm" aria-hidden="true"></div>'
+        credit = f'<section class="credit" id="tac-gia">{wm}<div class="cin">'
+        if KHAU_HIEU:
+            credit += f'<p class="slogan">{e(KHAU_HIEU)}</p>'
         if CHI_DAO_NOI_DUNG:
-            credit += (f'<div class="cr"><div class="lbl">Chỉ đạo nội dung</div>'
-                       f'<ul><li>{html.escape(CHI_DAO_NOI_DUNG)}</li></ul></div>')
+            credit += (f'<div class="cd"><span class="lbl">Chỉ đạo nội dung</span>'
+                       f'<span class="cdv">{e(CHI_DAO_NOI_DUNG)}</span></div>')
         if NHOM_TAC_GIA:
-            credit += ('<div class="cr"><div class="lbl">Nhóm tác giả</div><ul>'
-                       + "".join(f"<li>{html.escape(n)}</li>" for n in NHOM_TAC_GIA) + "</ul></div>")
-        credit += "</section>"
+            credit += '<h2 class="ctitle">Nhóm tác giả</h2><div class="agrid">'
+            for a_ in NHOM_TAC_GIA:
+                rows = "".join(f'<div class="ar"><dt>{e(k)}:</dt><dd>{e(v)}</dd></div>'
+                               for k, v in a_.items() if v)
+                credit += f'<dl class="author">{rows}</dl>'
+            credit += "</div>"
+        if NOI_NGAY:
+            credit += f'<p class="noingay">{e(NOI_NGAY)}</p>'
+        credit += "</div></section>"
     # nút tải file Word gốc
     dl = ""
     if CHO_TAI_WORD:
