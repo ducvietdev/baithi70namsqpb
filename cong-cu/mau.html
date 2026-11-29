@@ -61,11 +61,13 @@ main{max-width:820px;margin:0 auto;padding:8px 18px 70px}
 p{text-align:justify;margin:0 0 14px}
 /* ảnh có sẵn width/height -> giữ chỗ trước, trang không bị nhảy khi ảnh tải */
 main img{height:auto;max-width:100%;display:inline-block;border-radius:6px;margin:6px auto;background:#eee6da}
-p:has(> img){text-align:center}
+p:has(> img),p.pimg{text-align:center}
+p.pimg img{margin:6px 6px}
+p.cap{text-align:center;font-style:italic;color:#4a4540;margin:-4px auto 18px;max-width:90%}
 /* chữ chạy bên cạnh ảnh */
 p.wrap{text-align:justify;display:flow-root}
 p.wrap img.fl,p.wrap img.fr{margin:6px 0 10px}
-p.wrap img.fl{float:left;margin-right:22px}
+p.wrap img.fl{float:left;margin-right:22px;margin-bottom:12px}
 p.wrap img.fr{float:right;margin-left:22px}
 .tw{overflow-x:auto;margin:16px 0;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.5;background:#fff}

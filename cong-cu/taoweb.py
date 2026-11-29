@@ -209,18 +209,49 @@ def build(src, outdir):
         return f'<img src="img/{name}" width="{w}" height="{h}" loading="lazy" decoding="async" alt="" style="width:min(100%,{maxw}px)">'
     body = img_re.sub(img_sub, body)
 
-    # đoạn văn có ảnh + chữ dài: cho chữ chạy bên cạnh ảnh (ảnh đầu đoạn -> trái, ảnh giữa/cuối -> phải)
+    # đoạn văn vừa có ảnh vừa có chữ:
+    #  - 1 ảnh ở đầu + chữ dài phía sau  -> chữ chạy bên cạnh ảnh
+    #  - còn lại -> tách ra: chữ trước | ảnh (căn giữa) | chữ sau (căn đều)
+    #    chữ ngắn in nghiêng ngay dưới ảnh -> chú thích ảnh, căn giữa
+    INLINE = ("em", "strong", "span", "u", "a", "sup", "sub", "s", "b", "i")
+    def balance(frag):
+        stack, pre, out = [], [], []
+        for tok in re.split(r"(<[^>]+>)", frag):
+            m = re.match(r"<(/?)([a-zA-Z0-9]+)[^>]*?>$", tok)
+            if m and m.group(2).lower() in INLINE:
+                name = m.group(2).lower()
+                if m.group(1):
+                    if name in stack:
+                        while stack and stack[-1] != name:
+                            out.append(f"</{stack.pop()}>")
+                        stack.pop()
+                    else:
+                        pre.insert(0, f"<{name}>")
+                elif not tok.endswith("/>"):
+                    stack.append(name)
+            out.append(tok)
+        return "".join(pre) + "".join(out) + "".join(f"</{t}>" for t in reversed(stack))
+    def empty(frag):
+        return not re.sub(r"[\s.,;:\u00a0]", "", strip_tags(frag))
     def wrap_para(m):
         inner = m.group(1)
-        if inner.count("<img") != 1 or len(strip_tags(inner)) < CHU_CANH_ANH_TOI_THIEU:
+        if "<img" not in inner or empty(re.sub(r"<img[^>]*>", "", inner)):
             return m.group(0)
-        i = inner.find("<img")
-        before, after = strip_tags(inner[:i]), strip_tags(inner[inner.find(">", i) + 1:])
-        if len(after) < CHU_CANH_ANH_TOI_THIEU:   # ảnh ở cuối đoạn: để ảnh nằm dưới chữ, không thả nổi
-            return m.group(0)
-        side = "fl" if not before else "fr"
-        inner = inner.replace("<img ", f'<img class="{side}" ', 1).replace("width:min(100%,", "width:min(46%,", 1)
-        return f'<p class="wrap">{inner}</p>'
+        imgs = list(re.finditer(r"<img[^>]*>", inner))
+        first, last = imgs[0].start(), imgs[-1].end()
+        before, middle, after = inner[:first], inner[first:last], inner[last:]
+        if len(imgs) == 1 and empty(before) and len(strip_tags(after)) >= CHU_CANH_ANH_TOI_THIEU:
+            img = imgs[0].group(0).replace("<img ", '<img class="fl" ', 1).replace("width:min(100%,", "width:min(46%,", 1)
+            return f'<p class="wrap">{img}{balance(after)}</p>'
+        out = ""
+        if not empty(before):
+            out += f"<p>{balance(before).strip()}</p>"
+        out += f'<p class="pimg">{balance(middle)}</p>'
+        if not empty(after):
+            a = balance(after).strip()
+            caption = len(strip_tags(a)) <= 160 and ("<em>" in a or "<i>" in a) and empty(before)
+            out += f'<p class="cap">{a}</p>' if caption else f"<p>{a}</p>"
+        return out
     body = re.sub(r"<p>(.*?)</p>", wrap_para, body, flags=re.S)
 
     # 4) câu hỏi -> mục có id, tiêu đề nổi bật
