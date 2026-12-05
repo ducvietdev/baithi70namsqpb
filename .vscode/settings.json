@@ -1,5 +1,12 @@
 {
   "search.exclude": {
     "public": true
+  },
+  "chat.mcp.serverSampling": {
+    "baithi70namsqpb/.mcp.json: playwright": {
+      "allowedModels": [
+        "copilotcli/auto"
+      ]
+    }
   }
 }

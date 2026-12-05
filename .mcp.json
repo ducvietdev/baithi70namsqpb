@@ -1,0 +1,15 @@
+{
+	"mcpServers": {
+		"playwright": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"@playwright/mcp@latest", "--extension"
+			],
+			"env": {
+				"PLAYWRIGHT_MCP_EXTENSION_TOKEN": "xxoO6LSyKsyIRmY2gtp7kOLiUZ8i2LisGK39XQ2NKnQ"
+			},
+			"url": "http://127.0.0.1:5500/public/index.html"
+		}
+	}
+}
